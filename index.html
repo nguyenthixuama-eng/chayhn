@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Chạy phố Hà Nội</title>
+<meta name="claude:search" content="Game 3D chạy trên vỉa hè Hà Nội nhìn từ sau lưng, kiểu game qua đường, chơi trên điện thoại và máy tính. Chạm hoặc bấm phím để bước, né xe máy lao vào ngõ, đi ván qua hố, vòng qua bồn hoa, chạy trước đoạn đường sập và gom xu đủ 100 điểm. Có hướng dẫn bằng hình, tạm dừng và nút bấm trên màn hình.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1c3a30">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Chạy Phố">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-startup-image" href="icons/splash-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash-828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash-1206x2622.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="icons/splash-1320x2868.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<script src="pwa.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside class="side left">
+  <h2>Cách chơi</h2>
+  <p>Chạy dọc vỉa hè, gom xu cho đủ <b>100 điểm</b> trước khi đoạn đường phía sau sập tới chân.</p>
+  <ul>
+    <li>Mỗi xu được 2 điểm.</li>
+    <li>Ô đỏ nhấp nháy: xe máy sắp lao qua, đừng đứng trong đó.</li>
+    <li>Gặp hố: chờ tấm ván trôi tới trước mặt rồi bước lên.</li>
+    <li>Bồn hoa và xe đỗ chặn đường, hãy vòng sang bên.</li>
+  </ul>
+</aside>
+
+<main id="stage">
+  <canvas id="gl" aria-label="Màn chơi"></canvas>
+
+  <div id="hud" hidden>
+    <button class="round" id="btnPause" aria-label="Tạm dừng">❚❚</button>
+    <div class="score"><span class="coin">2</span><div><strong><span id="score">0</span><small>/100</small></strong><i><b id="bar"></b></i></div></div>
+    <button class="round sound" aria-label="Bật tắt âm thanh">🔊</button>
+    <div id="hint" role="status" hidden></div>
+    <div id="marks"></div>
+    <div id="danger" hidden><span>Chạy mau!</span></div>
+    <div id="pad" hidden>
+      <button data-d="0,1" class="up" aria-label="Tiến">▲</button>
+      <button data-d="-1,0" class="lf" aria-label="Sang trái">◀</button>
+      <button data-d="0,-1" class="dn" aria-label="Lùi">▼</button>
+      <button data-d="1,0" class="rt" aria-label="Sang phải">▶</button>
+    </div>
+  </div>
+
+  <section class="screen" id="sLoad">
+    <p class="notice">Game chỉ mang tính chất giải trí</p>
+    <div class="sign"><h1>Chạy phố<br>Hà Nội</h1></div>
+    <p class="loading">Đang dựng phố…</p>
+  </section>
+
+  <section class="screen" id="sMenu" hidden>
+    <p class="notice">Game chỉ mang tính chất giải trí</p>
+    <div class="sign"><h1>Chạy phố<br>Hà Nội</h1></div>
+    <p class="tagline">Né xe, qua hố, gom đủ 100 điểm</p>
+    <div class="stack">
+      <button class="btn go" id="btnPlay">▶ Chơi ngay</button>
+      <button class="btn install" id="btnInstall">Thêm vào màn hình chính</button>
+      <button class="btn" id="btnHelp">Hướng dẫn chơi</button>
+      <button class="btn plain" id="btnPad">Nút bấm trên màn hình: tắt</button>
+    </div>
+    <p class="best" id="best"></p>
+    <p class="offline" id="offline" hidden>Đã lưu vào máy, mất mạng vẫn chơi được</p>
+    <button class="round sound corner" aria-label="Bật tắt âm thanh">🔊</button>
+  </section>
+
+  <section class="screen" id="sInstall" hidden role="dialog" aria-labelledby="installTitle">
+    <div class="card">
+      <img class="appicon" src="icons/icon-192.png" alt="">
+      <h2 id="installTitle">Thêm vào màn hình chính</h2>
+      <p id="installNote"></p>
+      <ol class="steps" id="installSteps"></ol>
+      <button class="btn" id="btnCopy">Sao chép địa chỉ game</button>
+      <button class="btn go" id="btnInstallOk">Đã hiểu</button>
+    </div>
+  </section>
+
+  <section class="screen" id="sHelp" hidden>
+    <div class="card">
+      <h2>Hướng dẫn chơi</h2>
+      <p>Gom đủ <b>100 điểm</b> trước khi đoạn đường sập đuổi kịp bạn.</p>
+      <div class="controls">
+        <div class="touch"><b>Điện thoại</b><span>Chạm: bước tới</span><span>Vuốt ngang: sang bên</span><span>Vuốt xuống: lùi</span></div>
+        <div class="keys"><b>Máy tính</b><span><kbd>↑</kbd> hoặc <kbd>Space</kbd>: bước tới</span><span><kbd>←</kbd> <kbd>→</kbd> <kbd>↓</kbd>: sang bên, lùi</span><span><kbd>P</kbd>: tạm dừng</span></div>
+      </div>
+      <ul class="rules">
+        <li><img data-icon="coin" alt=""><span><b>Xu vàng</b>Mỗi xu 2 điểm.</span></li>
+        <li><img data-icon="moto" alt=""><span><b>Xe máy lao ra</b>Ô đỏ nhấp nháy và có tiếng còi. Đợi xe qua rồi đi.</span></li>
+        <li><img data-icon="pit" alt=""><span><b>Hố công trình</b>Chỉ bước tới khi ván ở ngay trước mặt. Đứng trên ván, ván chở bạn đi.</span></li>
+        <li><img data-icon="pot" alt=""><span><b>Bồn hoa, xe đỗ</b>Không đi xuyên qua được. Vòng sang bên.</span></li>
+        <li><img data-icon="fall" alt=""><span><b>Đường sập</b>Vạch cam đuổi phía sau, càng nhiều điểm càng nhanh. Đừng đứng lâu.</span></li>
+      </ul>
+      <button class="btn go" id="btnHelpOk">Đã hiểu</button>
+    </div>
+  </section>
+
+  <section class="screen" id="sPause" hidden>
+    <div class="card">
+      <h2>Tạm dừng</h2>
+      <button class="btn go" id="btnResume">▶ Chơi tiếp</button>
+      <button class="btn" id="btnPauseHelp">Hướng dẫn chơi</button>
+      <button class="btn plain" id="btnQuit">Về màn hình chính</button>
+    </div>
+  </section>
+
+  <section class="screen" id="sEnd" hidden>
+    <div class="card">
+      <h2 id="endTitle"></h2>
+      <p class="big"><span id="endScore">0</span><small>/100 điểm</small></p>
+      <p id="endTip"></p>
+      <button class="btn go" id="btnAgain">Chơi lại</button>
+      <button class="btn plain" id="btnHome">Về màn hình chính</button>
+    </div>
+  </section>
+</main>
+
+<aside class="side right">
+  <h2>Điều khiển</h2>
+  <p><kbd>↑</kbd> <kbd>Space</kbd> bước tới<br><kbd>←</kbd> <kbd>→</kbd> sang trái, phải<br><kbd>↓</kbd> lùi<br><kbd>P</kbd> <kbd>Esc</kbd> tạm dừng</p>
+  <p>Chơi trên điện thoại: mở cùng địa chỉ này, chạm và vuốt trên màn hình.</p>
+</aside>
+
+<script src="three.min.js"></script>
+<script src="assets.js"></script>
+<script src="people.js"></script>
+<script src="vehicles.js"></script>
+<script src="street.js"></script>
+<script src="game.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
